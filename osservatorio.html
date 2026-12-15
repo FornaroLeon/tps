@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Osservatorio Potere d'Acquisto 1975-2025</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #ffffff;
+            color: #000000;
+            margin: 15px;
+        }
+        h1 {
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+        p {
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+        .box {
+            border: 1px solid #000000;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        label {
+            font-weight: bold;
+            margin-right: 5px;
+        }
+        select, button {
+            margin-right: 15px;
+            margin-bottom: 5px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #000000;
+            padding: 5px;
+            text-align: center;
+        }
+        th {
+            background-color: #cccccc;
+        }
+        .contenitore-grafico {
+            width: 90%;
+            max-width: 750px;
+            margin-top: 10px;
+        }
+        pre {
+            background-color: #eeeeee;
+            border: 1px solid #000000;
+            padding: 8px;
+            max-height: 200px;
+            overflow: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Osservatorio Potere d'Acquisto e Beni Primari (1975 - 2025)</h1>
+    <p>Progetto scolastico - Analisi dati storici in formato JSON</p>
+
+    <div class="box">
+        <label for="stato">Stato:</label>
+        <select id="stato" onchange="aggiornaTutto()">
+            <option value="italia">Italia</option>
+            <option value="francia">Francia</option>
+            <option value="germania">Germania</option>
+            <option value="spagna">Spagna</option>
+            <option value="confronto">Confronto Stati Europei</option>
+        </select>
+
+        <label for="categoria">Categoria Lavoratore:</label>
+        <select id="categoria" onchange="aggiornaTutto()">
+            <option value="tutti">Media Generale</option>
+            <option value="operai">Operai</option>
+            <option value="impiegati">Impiegati</option>
+            <option value="dirigenti">Dirigenti</option>
+        </select>
+
+        <label for="target">Target Demografico:</label>
+        <select id="target" onchange="aggiornaTutto()">
+            <option value="tutti">Tutti</option>
+            <option value="nativi">Nativi</option>
+            <option value="seconda_gen">Seconda Generazione</option>
+            <option value="giovani">Giovani (18-30 anni)</option>
+            <option value="adulti">Adulti (31-55 anni)</option>
+            <option value="over55">Over 55 anni</option>
+        </select>
+    </div>
+
+    <div class="box">
+        <b>Grafico Storico (Base 1975 = 100)</b>
+        <div class="contenitore-grafico">
+            <canvas id="mioGrafico"></canvas>
+        </div>
+    </div>
+
+    <div class="box">
+        <b>Tabella Dati Rilevati</b>
+        <table>
+            <thead>
+                <tr>
+                    <th>Anno</th>
+                    <th>Potere d'Acquisto</th>
+                    <th>Borsa della Spesa</th>
+                    <th>Affitti</th>
+                    <th>Trasporti</th>
+                </tr>
+            </thead>
+            <tbody id="corpoTabella">
+            </tbody>
+        </table>
+    </div>
+
+    <div class="box">
+        <b>Dati JSON Estratti</b>
+        <pre id="areaJson"></pre>
+    </div>
+
+    <script>
+        var datiBaseStati = {
+            "italia": [
+                { "anno": 1975, "potere": 100, "spesa": 100, "affitti": 100, "trasporti": 100 },
+                { "anno": 1985, "potere": 112, "spesa": 118, "affitti": 125, "trasporti": 115 },
+                { "anno": 1995, "potere": 108, "spesa": 130, "affitti": 148, "trasporti": 135 },
+                { "anno": 2005, "potere": 99,  "spesa": 152, "affitti": 185, "trasporti": 160 },
+                { "anno": 2015, "potere": 94,  "spesa": 168, "affitti": 205, "trasporti": 182 },
+                { "anno": 2025, "potere": 89,  "spesa": 198, "affitti": 240, "trasporti": 210 }
+            ],
+            "francia": [
+                { "anno": 1975, "potere": 100, "spesa": 100, "affitti": 100, "trasporti": 100 },
+                { "anno": 1985, "potere": 115, "spesa": 114, "affitti": 120, "trasporti": 112 },
+                { "anno": 1995, "potere": 122, "spesa": 125, "affitti": 140, "trasporti": 128 },
+                { "anno": 2005, "potere": 128, "spesa": 140, "affitti": 168, "trasporti": 148 },
+                { "anno": 2015, "potere": 131, "spesa": 154, "affitti": 190, "trasporti": 165 },
+                { "anno": 2025, "potere": 127, "spesa": 180, "affitti": 220, "trasporti": 192 }
+            ],
+            "germania": [
+                { "anno": 1975, "potere": 100, "spesa": 100, "affitti": 100, "trasporti": 100 },
+                { "anno": 1985, "potere": 118, "spesa": 110, "affitti": 115, "trasporti": 110 },
+                { "anno": 1995, "potere": 126, "spesa": 120, "affitti": 135, "trasporti": 125 },
+                { "anno": 2005, "potere": 130, "spesa": 132, "affitti": 155, "trasporti": 145 },
+                { "anno": 2015, "potere": 138, "spesa": 145, "affitti": 180, "trasporti": 162 },
+                { "anno": 2025, "potere": 135, "spesa": 172, "affitti": 215, "trasporti": 188 }
+            ],
+            "spagna": [
+                { "anno": 1975, "potere": 100, "spesa": 100, "affitti": 100, "trasporti": 100 },
+                { "anno": 1985, "potere": 106, "spesa": 122, "affitti": 130, "trasporti": 118 },
+                { "anno": 1995, "potere": 114, "spesa": 136, "affitti": 155, "trasporti": 140 },
+                { "anno": 2005, "potere": 112, "spesa": 158, "affitti": 200, "trasporti": 165 },
+                { "anno": 2015, "potere": 105, "spesa": 172, "affitti": 210, "trasporti": 185 },
+                { "anno": 2025, "potere": 102, "spesa": 196, "affitti": 248, "trasporti": 208 }
+            ]
+        };
+
+        var graficoAttuale = null;
+
+        function calcolaDatiFiltrati(statoScelto, categoriaScelta, targetScelto) {
+            var listaOriginale = datiBaseStati[statoScelto];
+            var nuovaLista = [];
+
+            var moltiplicatoreCategoria = 1.0;
+            if (categoriaScelta == "operai") {
+                moltiplicatoreCategoria = 0.88;
+            } else if (categoriaScelta == "impiegati") {
+                moltiplicatoreCategoria = 0.96;
+            } else if (categoriaScelta == "dirigenti") {
+                moltiplicatoreCategoria = 1.35;
+            }
+
+            var moltiplicatoreTarget = 1.0;
+            if (targetScelto == "nativi") {
+                moltiplicatoreTarget = 1.02;
+            } else if (targetScelto == "seconda_gen") {
+                moltiplicatoreTarget = 0.86;
+            } else if (targetScelto == "giovani") {
+                moltiplicatoreTarget = 0.82;
+            } else if (targetScelto == "adulti") {
+                moltiplicatoreTarget = 1.03;
+            } else if (targetScelto == "over55") {
+                moltiplicatoreTarget = 1.12;
+            }
+
+            for (var i = 0; i < listaOriginale.length; i++) {
+                var riga = listaOriginale[i];
+                var potereCalcolato = riga.potere;
+
+                if (riga.anno > 1975) {
+                    potereCalcolato = Math.round(riga.potere * moltiplicatoreCategoria * moltiplicatoreTarget);
+                }
+
+                var nuovoOggetto = {
+                    "anno": riga.anno,
+                    "potere": potereCalcolato,
+                    "spesa": riga.spesa,
+                    "affitti": riga.affitti,
+                    "trasporti": riga.trasporti
+                };
+                nuovaLista.push(nuovoOggetto);
+            }
+
+            return nuovaLista;
+        }
+
+        function aggiornaTabella(listaDati) {
+            var tabella = document.getElementById("corpoTabella");
+            var codiceHtml = "";
+
+            for (var i = 0; i < listaDati.length; i++) {
+                var dato = listaDati[i];
+                codiceHtml = codiceHtml + "<tr>";
+                codiceHtml = codiceHtml + "<td>" + dato.anno + "</td>";
+                codiceHtml = codiceHtml + "<td><b>" + dato.potere + "</b></td>";
+                codiceHtml = codiceHtml + "<td>" + dato.spesa + "</td>";
+                codiceHtml = codiceHtml + "<td>" + dato.affitti + "</td>";
+                codiceHtml = codiceHtml + "<td>" + dato.trasporti + "</td>";
+                codiceHtml = codiceHtml + "</tr>";
+            }
+
+            tabella.innerHTML = codiceHtml;
+        }
+
+        function aggiornaGraficoSingolo(listaDati) {
+            var anni = [];
+            var valoriPotere = [];
+            var valoriSpesa = [];
+            var valoriAffitti = [];
+            var valoriTrasporti = [];
+
+            for (var i = 0; i < listaDati.length; i++) {
+                anni.push(listaDati[i].anno);
+                valoriPotere.push(listaDati[i].potere);
+                valoriSpesa.push(listaDati[i].spesa);
+                valoriAffitti.push(listaDati[i].affitti);
+                valoriTrasporti.push(listaDati[i].trasporti);
+            }
+
+            if (graficoAttuale != null) {
+                graficoAttuale.destroy();
+            }
+
+            var tela = document.getElementById("mioGrafico").getContext("2d");
+            graficoAttuale = new Chart(tela, {
+                type: "line",
+                data: {
+                    labels: anni,
+                    datasets: [
+                        {
+                            label: "Potere d'Acquisto",
+                            data: valoriPotere,
+                            borderColor: "blue",
+                            fill: false
+                        },
+                        {
+                            label: "Borsa della Spesa",
+                            data: valoriSpesa,
+                            borderColor: "green",
+                            fill: false
+                        },
+                        {
+                            label: "Affitti",
+                            data: valoriAffitti,
+                            borderColor: "red",
+                            fill: false
+                        },
+                        {
+                            label: "Trasporti",
+                            data: valoriTrasporti,
+                            borderColor: "orange",
+                            fill: false
+                        }
+                    ]
+                }
+            });
+        }
+
+        function aggiornaGraficoConfronto(categoriaScelta, targetScelto) {
+            var datiItalia = calcolaDatiFiltrati("italia", categoriaScelta, targetScelto);
+            var datiFrancia = calcolaDatiFiltrati("francia", categoriaScelta, targetScelto);
+            var datiGermania = calcolaDatiFiltrati("germania", categoriaScelta, targetScelto);
+            var datiSpagna = calcolaDatiFiltrati("spagna", categoriaScelta, targetScelto);
+
+            var anni = [];
+            var potereIt = [];
+            var potereFr = [];
+            var potereDe = [];
+            var potereEs = [];
+
+            for (var i = 0; i < datiItalia.length; i++) {
+                anni.push(datiItalia[i].anno);
+                potereIt.push(datiItalia[i].potere);
+                potereFr.push(datiFrancia[i].potere);
+                potereDe.push(datiGermania[i].potere);
+                potereEs.push(datiSpagna[i].potere);
+            }
+
+            if (graficoAttuale != null) {
+                graficoAttuale.destroy();
+            }
+
+            var tela = document.getElementById("mioGrafico").getContext("2d");
+            graficoAttuale = new Chart(tela, {
+                type: "line",
+                data: {
+                    labels: anni,
+                    datasets: [
+                        {
+                            label: "Italia (Potere d'Acquisto)",
+                            data: potereIt,
+                            borderColor: "green",
+                            fill: false
+                        },
+                        {
+                            label: "Francia (Potere d'Acquisto)",
+                            data: potereFr,
+                            borderColor: "blue",
+                            fill: false
+                        },
+                        {
+                            label: "Germania (Potere d'Acquisto)",
+                            data: potereDe,
+                            borderColor: "black",
+                            fill: false
+                        },
+                        {
+                            label: "Spagna (Potere d'Acquisto)",
+                            data: potereEs,
+                            borderColor: "red",
+                            fill: false
+                        }
+                    ]
+                }
+            });
+
+            return {
+                "italia": datiItalia,
+                "francia": datiFrancia,
+                "germania": datiGermania,
+                "spagna": datiSpagna
+            };
+        }
+
+        function aggiornaTutto() {
+            var statoScelto = document.getElementById("stato").value;
+            var categoriaScelta = document.getElementById("categoria").value;
+            var targetScelto = document.getElementById("target").value;
+            var boxJson = document.getElementById("areaJson");
+
+            if (statoScelto == "confronto") {
+                var tuttiGliStati = aggiornaGraficoConfronto(categoriaScelta, targetScelto);
+                aggiornaTabella(tuttiGliStati.italia);
+                boxJson.innerHTML = JSON.stringify(tuttiGliStati, null, 2);
+            } else {
+                var listaDati = calcolaDatiFiltrati(statoScelto, categoriaScelta, targetScelto);
+                aggiornaTabella(listaDati);
+                aggiornaGraficoSingolo(listaDati);
+                boxJson.innerHTML = JSON.stringify(listaDati, null, 2);
+            }
+        }
+
+        aggiornaTutto();
+    </script>
+
+</body>
+</html>
